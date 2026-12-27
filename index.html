@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SensiPro: sensitivity helper</title>
+<meta name="claude:search" content="A Free Fire sensitivity calculator. Enter a phone model, RAM and screen refresh rate to get suggested in-game sensitivity values on the 0-200 scale, DPI range and fire button size. Also called a sensi generator.">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef1f4;--card:#fff;--ink:#17212b;--mute:#566270;--line:#ccd3da;--hot:#c2410c;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#131b24;--card:#1d2835;--ink:#eef2f6;--mute:#a7b4c2;--line:#354354;--hot:#ff8a3d;--on:#1b1008}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#131b24;--card:#1d2835;--ink:#eef2f6;--mute:#a7b4c2;--line:#354354;--hot:#ff8a3d;--on:#1b1008}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Rajdhani',sans-serif;line-height:1.55}
+main{max-width:30rem;margin:auto;padding:1.25rem}
+h1{margin:0;font-size:2rem}
+p{color:var(--mute);margin:.25rem 0 1rem}
+label{display:block;font-weight:600;margin:.75rem 0 .25rem}
+input,select,button{width:100%;font:inherit;padding:.7rem;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{margin-top:1rem;background:var(--hot);border-color:var(--hot);color:var(--on);font-weight:700}
+#out{margin-top:1.5rem}
+.row{margin:.8rem 0}
+.row div{display:flex;justify-content:space-between}
+.row b{color:var(--hot);font-size:1.25rem}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--hot)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.8rem;margin-top:1rem}
+#err{color:var(--hot);font-weight:600}
+</style>
+<link rel="manifest" href="manifest.json">
+</head>
+<body>
+<main>
+<header style="display:flex;gap:.8rem;align-items:center"><svg viewBox="0 0 100 100" width="56" height="56" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#17212b"/><g fill="none" stroke="#ff8a3d" stroke-width="7"><circle cx="50" cy="50" r="25"/><path d="M50 12v24M50 64v24M12 50h24M64 50h24"/></g><circle cx="50" cy="50" r="5" fill="#fff"/></svg><h1>SensiPro</h1></header>
+<p>Starting sensitivity settings for your phone, in seconds.</p>
+<label for="m">Phone model</label>
+<input id="m" placeholder="e.g. Redmi Note 12">
+<label for="r">RAM</label>
+<select id="r"><option value="0">2–3 GB</option><option value="1" selected>4 GB</option><option value="2">6 GB</option><option value="3">8 GB or more</option></select>
+<label for="h">Screen refresh rate</label>
+<select id="h"><option value="0">60Hz (choose if unsure)</option><option value="5">90Hz</option><option value="10">120Hz or more</option></select>
+<button id="go">Get my settings</button>
+<div id="err" role="alert"></div>
+<div id="out" aria-live="polite"></div>
+<p style="font-size:.85rem;margin-top:1.5rem">Unofficial app for Free Fire players. Not affiliated with or endorsed by Garena.</p>
+</main>
+<script>
+const names=['General','Red Dot','2x Scope','4x Scope','Sniper Scope','Free Look'];
+const table=[[190,180,170,160,110,130],[175,170,160,150,105,120],[165,160,150,140,100,110],[155,150,140,130,95,100]];
+const dpi=['400–440','411–450','430–480','440–500'];
+const $=id=>document.getElementById(id);
+function show(){
+  const m=$('m').value.trim();
+  if(!m){$('err').textContent='Enter your phone model first.';$('out').textContent='';return}
+  $('err').textContent='';
+  const r=+$('r').value,h=+$('h').value,ios=/iphone|ipad/i.test(m);
+  const out=$('out');out.innerHTML='<h2></h2>';
+  out.firstChild.textContent=m;
+  table[r].forEach((v,i)=>{const s=v-h;out.insertAdjacentHTML('beforeend',`<div class="row"><div><span>${names[i]}</span><b>${s}</b></div><div class="bar"><i style="width:${s/2}%"></i></div></div>`)});
+  out.insertAdjacentHTML('beforeend',`<div class="box"><b>DPI:</b> ${ios?'iPhone does not let you change DPI.':dpi[r]+' (Developer options → Smallest width). Note your old value before changing it.'}<br><b>Fire button:</b> 45–55%</div><p>These are estimates from RAM and refresh rate, not official settings. Fine-tune in Training mode, 5 points at a time.</p>`);
+  try{localStorage.setItem('ffs',JSON.stringify([m,r,h]))}catch(e){}
+}
+$('go').onclick=show;
+try{const s=JSON.parse(localStorage.getItem('ffs'));if(s){$('m').value=s[0];$('r').value=s[1];$('h').value=s[2]}}catch(e){}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
+</body>
+</html>
