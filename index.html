@@ -25,6 +25,7 @@ button{margin-top:1rem;background:var(--hot);border-color:var(--hot);color:var(-
 .bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--hot)}
 .box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.8rem;margin-top:1rem}
+.row>div{align-items:center}.row b{display:inline-block;min-width:3.5rem;text-align:center}button.s{width:2.75rem;margin:0;padding:.3rem;font-size:1.25rem}
 #err{color:var(--hot);font-weight:600}
 </style>
 <link rel="manifest" href="manifest.json">
@@ -56,8 +57,14 @@ function show(){
   const r=+$('r').value,h=+$('h').value,ios=/iphone|ipad/i.test(m);
   const out=$('out');out.innerHTML='<h2></h2>';
   out.firstChild.textContent=m;
-  table[r].forEach((v,i)=>{const s=v-h;out.insertAdjacentHTML('beforeend',`<div class="row"><div><span>${names[i]}</span><b>${s}</b></div><div class="bar"><i style="width:${s/2}%"></i></div></div>`)});
+  const key='adj:'+[m.toLowerCase(),r,h].join('|');let adj=[0,0,0,0,0,0];try{adj=JSON.parse(localStorage.getItem(key))||adj}catch(e){}
+  table[r].forEach((v,i)=>{const s=Math.max(0,Math.min(200,v-h+adj[i]));out.insertAdjacentHTML('beforeend',`<div class="row"><div><span>${names[i]}</span><span><button class="s" data-i="${i}" data-d="-5" aria-label="${names[i]} minus 5">−</button><b>${s}</b><button class="s" data-i="${i}" data-d="5" aria-label="${names[i]} plus 5">+</button></span></div><div class="bar"><i style="width:${s/2}%"></i></div></div>`)});
   out.insertAdjacentHTML('beforeend',`<div class="box"><b>DPI:</b> ${ios?'iPhone does not let you change DPI.':dpi[r]+' (Developer options → Smallest width). Note your old value before changing it.'}<br><b>Fire button:</b> 45–55%</div><p>These are estimates from RAM and refresh rate, not official settings. Fine-tune in Training mode, 5 points at a time.</p>`);
+  out.insertAdjacentHTML('beforeend','<button id="save">Save my settings</button><button id="reset">Reset to suggested</button><p id="msg" role="status"></p>');
+  const vals=[...out.querySelectorAll('.row b')],bars=out.querySelectorAll('.bar i');
+  out.querySelectorAll('.s').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,n=Math.max(0,Math.min(200,+vals[i].textContent+ +b.dataset.d));vals[i].textContent=n;bars[i].style.width=n/2+'%';adj[i]=n-(table[r][i]-h);$('msg').textContent='Not saved yet.'});
+  $('save').onclick=()=>{try{localStorage.setItem(key,JSON.stringify(adj));$('msg').textContent='Saved on this phone.'}catch(e){$('msg').textContent='Could not save on this phone.'}};
+  $('reset').onclick=()=>{try{localStorage.removeItem(key)}catch(e){}show()};
   try{localStorage.setItem('ffs',JSON.stringify([m,r,h]))}catch(e){}
 }
 $('go').onclick=show;
