@@ -68,7 +68,7 @@ function show(){
   try{localStorage.setItem('ffs',JSON.stringify([m,r,h]))}catch(e){}
 }
 $('go').onclick=show;
-try{const s=JSON.parse(localStorage.getItem('ffs'));if(s){$('m').value=s[0];$('r').value=s[1];$('h').value=s[2]}}catch(e){}
+
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
 </body>
