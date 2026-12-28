@@ -27,6 +27,12 @@ button{margin-top:1rem;background:var(--hot);border-color:var(--hot);color:var(-
 .box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.8rem;margin-top:1rem}
 .row>div{align-items:center}.row b{display:inline-block;min-width:3.5rem;text-align:center}button.s{width:2.75rem;margin:0;padding:.3rem;font-size:1.25rem}
 #err{color:var(--hot);font-weight:600}
+:root,:root:not([data-theme="light"]){color-scheme:dark;--bg:#0b0b0f;--card:#17171f;--ink:#f4f4f6;--mute:#a9a9b6;--line:#32323e;--hot:#ff3b47;--on:#140305}
+body{background:radial-gradient(circle at top,#3a0d14 0,var(--bg) 60%) fixed var(--bg)}
+h1{letter-spacing:.08em;text-transform:uppercase}
+#go,#share{box-shadow:0 0 18px #ff3b4788;text-transform:uppercase}
+.row{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--hot);border-radius:10px;padding:.6rem .8rem;animation:in .35s both}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
 </style>
 <link rel="manifest" href="manifest.json">
 </head>
@@ -35,11 +41,13 @@ button{margin-top:1rem;background:var(--hot);border-color:var(--hot);color:var(-
 <header style="display:flex;gap:.8rem;align-items:center"><svg viewBox="0 0 100 100" width="56" height="56" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#17212b"/><g fill="none" stroke="#ff8a3d" stroke-width="7"><circle cx="50" cy="50" r="25"/><path d="M50 12v24M50 64v24M12 50h24M64 50h24"/></g><circle cx="50" cy="50" r="5" fill="#fff"/></svg><h1>SensiPro</h1></header>
 <p>Starting sensitivity settings for your phone, in seconds.</p>
 <label for="m">Phone model</label>
-<input id="m" placeholder="e.g. Redmi Note 12">
+<input id="m" autocomplete="off" placeholder="e.g. Redmi Note 12">
 <label for="r">RAM</label>
 <select id="r"><option value="0">2–3 GB</option><option value="1" selected>4 GB</option><option value="2">6 GB</option><option value="3">8 GB or more</option></select>
 <label for="h">Screen refresh rate</label>
 <select id="h"><option value="0">60Hz (choose if unsure)</option><option value="5">90Hz</option><option value="10">120Hz or more</option></select>
+<label for="p">Play style</label>
+<select id="p"><option value="0">Balanced</option><option value="1">Rusher</option><option value="2">Sniper</option></select>
 <button id="go">Get my settings</button>
 <div id="err" role="alert"></div>
 <div id="out" aria-live="polite"></div>
@@ -55,20 +63,33 @@ function show(){
   if(!m){$('err').textContent='Enter your phone model first.';$('out').textContent='';return}
   $('err').textContent='';
   const r=+$('r').value,h=+$('h').value,ios=/iphone|ipad/i.test(m);
+  const p=+$('p').value,st=[[0,0,0,0,0,0],[5,5,5,0,-5,5],[-5,-5,0,-5,-10,0]][p];
   const out=$('out');out.innerHTML='<h2></h2>';
   out.firstChild.textContent=m;
-  const key='adj:'+[m.toLowerCase(),r,h].join('|');let adj=[0,0,0,0,0,0];try{adj=JSON.parse(localStorage.getItem(key))||adj}catch(e){}
-  table[r].forEach((v,i)=>{const s=Math.max(0,Math.min(200,v-h+adj[i]));out.insertAdjacentHTML('beforeend',`<div class="row"><div><span>${names[i]}</span><span><button class="s" data-i="${i}" data-d="-5" aria-label="${names[i]} minus 5">−</button><b>${s}</b><button class="s" data-i="${i}" data-d="5" aria-label="${names[i]} plus 5">+</button></span></div><div class="bar"><i style="width:${s/2}%"></i></div></div>`)});
+  const key='adj:'+[m.toLowerCase(),r,h,...(p?[p]:[])].join('|');let adj=[0,0,0,0,0,0];try{adj=JSON.parse(localStorage.getItem(key))||adj}catch(e){}
+  table[r].forEach((v,i)=>{const s=Math.max(0,Math.min(200,v-h+st[i]+adj[i]));out.insertAdjacentHTML('beforeend',`<div class="row"><div><span>${names[i]}</span><span><button class="s" data-i="${i}" data-d="-5" aria-label="${names[i]} minus 5">−</button><b>${s}</b><button class="s" data-i="${i}" data-d="5" aria-label="${names[i]} plus 5">+</button></span></div><div class="bar"><i style="width:${s/2}%"></i></div></div>`)});
   out.insertAdjacentHTML('beforeend',`<div class="box"><b>DPI:</b> ${ios?'iPhone does not let you change DPI.':dpi[r]+' (Developer options → Smallest width). Note your old value before changing it.'}<br><b>Fire button:</b> 45–55%</div><p>These are estimates from RAM and refresh rate, not official settings. Fine-tune in Training mode, 5 points at a time.</p>`);
-  out.insertAdjacentHTML('beforeend','<button id="save">Save my settings</button><button id="reset">Reset to suggested</button><p id="msg" role="status"></p>');
+  out.insertAdjacentHTML('beforeend','<button id="save">Save my settings</button><button id="reset">Reset to suggested</button><button id="share">Share my card</button><p id="msg" role="status"></p>');
+  $('share').onclick=()=>share(m,[...out.querySelectorAll('.row b')].map(b=>b.textContent),$('p').options[p].text);
   const vals=[...out.querySelectorAll('.row b')],bars=out.querySelectorAll('.bar i');
-  out.querySelectorAll('.s').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,n=Math.max(0,Math.min(200,+vals[i].textContent+ +b.dataset.d));vals[i].textContent=n;bars[i].style.width=n/2+'%';adj[i]=n-(table[r][i]-h);$('msg').textContent='Not saved yet.'});
+  out.querySelectorAll('.s').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,n=Math.max(0,Math.min(200,+vals[i].textContent+ +b.dataset.d));vals[i].textContent=n;bars[i].style.width=n/2+'%';adj[i]=n-(table[r][i]-h+st[i]);$('msg').textContent='Not saved yet.'});
   $('save').onclick=()=>{try{localStorage.setItem(key,JSON.stringify(adj));$('msg').textContent='Saved on this phone.'}catch(e){$('msg').textContent='Could not save on this phone.'}};
   $('reset').onclick=()=>{try{localStorage.removeItem(key)}catch(e){}show()};
-  try{localStorage.setItem('ffs',JSON.stringify([m,r,h]))}catch(e){}
 }
 $('go').onclick=show;
-
+function share(m,v,style){
+  const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
+  x.fillStyle='#0b0b0f';x.fillRect(0,0,1080,1350);x.fillStyle='#ff3b47';x.fillRect(0,0,1080,18);
+  x.font='bold 100px Rajdhani,sans-serif';x.fillText('SENSIPRO',80,160);
+  x.fillStyle='#fff';x.font='bold 56px Rajdhani,sans-serif';x.fillText(m,80,260,920);
+  x.fillStyle='#a9a9b6';x.font='40px Rajdhani,sans-serif';x.fillText(style+' style',80,320);
+  names.forEach((n,i)=>{const y=440+i*120;x.fillStyle='#17171f';x.fillRect(60,y-72,960,100);x.fillStyle='#fff';x.textAlign='left';x.font='50px Rajdhani,sans-serif';x.fillText(n,100,y);x.fillStyle='#ff3b47';x.textAlign='right';x.font='bold 64px Rajdhani,sans-serif';x.fillText(v[i],980,y)});
+  x.textAlign='left';x.fillStyle='#a9a9b6';x.font='36px Rajdhani,sans-serif';x.fillText('s25750488-jpg.github.io/sensipro',80,1270);
+  c.toBlob(async b=>{const f=new File([b],'sensipro-card.png',{type:'image/png'});
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name==='AbortError')return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click();$('msg').textContent='Card downloaded.'});
+}
+try{localStorage.removeItem('ffs')}catch(e){}
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
 </body>
